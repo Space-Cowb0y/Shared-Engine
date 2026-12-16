@@ -6,6 +6,7 @@
 #include "presentation/view_state.h"
 #include "world/map_state.h"
 #include "world/world_state.h"
+#include "host/launch_request_parser.h"
 #include <client_symbols_generated.h>
 #include <algorithm>
 #include <cstdio>
@@ -424,24 +425,8 @@ bool EstJetonAsciiStrict(const char* s, std::size_t maxLen, bool autoriseBase64)
     return len > 0;
 }
 
-using LauncherFields = decltype(ParametresLanceurSession::valeurs);
-
-bool DecodeLauncherFields(std::string_view request, LauncherFields& values) {
-    if (request.find('\0') != std::string_view::npos) return false;
-    for (auto& field : values) {
-        const auto separator = request.find('\n');
-        auto value = request.substr(0, separator);
-        while (!value.empty() && value.back() == '\r') value.remove_suffix(1);
-        if (value.empty() || value.size() >= field.size()) return false;
-        std::memcpy(field.data(), value.data(), value.size());
-        request.remove_prefix(separator == request.npos ? request.size() : separator + 1);
-    }
-    return EstEntierPositifStrict(values[0].data(), 1, 65535)
-        && EstJetonAsciiStrict(values[1].data(), 64, false)
-        && EstJetonAsciiStrict(values[2].data(), 64, false)
-        && EstEntierPositifStrict(values[3].data(), 1, LONG_MAX)
-        && EstJetonAsciiStrict(values[4].data(), values[4].size() - 1, true);
-}
+using LauncherFields = hot_attach::LauncherFields;
+using hot_attach::DecodeLauncherFields;
 
 bool SlotDisponible(int s) {
     return !parametresLanceurSessions[s].pret && !parametresLanceurSessions[s].tente

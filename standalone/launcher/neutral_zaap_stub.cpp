@@ -7,6 +7,7 @@
 #include <bcrypt.h>
 
 #include "neutral_zaap_stub.h"
+#include "neutral_zaap_protocol.h"
 
 #include <atomic>
 #include <cstring>
@@ -43,119 +44,6 @@ HANDLE g_thread = nullptr;
 std::atomic<bool> g_stop{false};
 std::string g_expectedHash;
 DisplaySettings g_display{};
-
-class Reader {
-public:
-    Reader(const std::uint8_t* data, std::size_t len) : data_(data), len_(len) {}
-    std::size_t pos() const { return pos_; }
-    bool incomplete() const { return incomplete_; }
-    bool error() const { return error_; }
-
-    bool take(std::size_t n, const std::uint8_t*& out) {
-        if (n > len_ - pos_) {
-            incomplete_ = true;
-            return false;
-        }
-        out = data_ + pos_;
-        pos_ += n;
-        return true;
-    }
-
-    bool readByte(std::uint8_t& v) {
-        const std::uint8_t* p = nullptr;
-        if (!take(1, p)) return false;
-        v = *p;
-        return true;
-    }
-
-    bool readI16(std::int16_t& v) {
-        const std::uint8_t* p = nullptr;
-        if (!take(2, p)) return false;
-        v = static_cast<std::int16_t>((static_cast<std::uint16_t>(p[0]) << 8) | p[1]);
-        return true;
-    }
-
-    bool readI32(std::int32_t& v) {
-        const std::uint8_t* p = nullptr;
-        if (!take(4, p)) return false;
-        const std::uint32_t u = (static_cast<std::uint32_t>(p[0]) << 24)
-                              | (static_cast<std::uint32_t>(p[1]) << 16)
-                              | (static_cast<std::uint32_t>(p[2]) << 8)
-                              | static_cast<std::uint32_t>(p[3]);
-        v = static_cast<std::int32_t>(u);
-        return true;
-    }
-
-    bool readString(std::string& out) {
-        std::int32_t n = 0;
-        if (!readI32(n)) return false;
-        if (n < 0 || n > 65536) { error_ = true; return false; }
-        const std::uint8_t* p = nullptr;
-        if (!take(static_cast<std::size_t>(n), p)) return false;
-        out.assign(reinterpret_cast<const char*>(p), static_cast<std::size_t>(n));
-        return true;
-    }
-
-    bool skip(std::uint8_t type, int depth = 0) {
-        if (depth > 16) { error_ = true; return false; }
-        const std::uint8_t* p = nullptr;
-        switch (type) {
-        case kTypeBool:
-        case kTypeByte: return take(1, p);
-        case kTypeI16: return take(2, p);
-        case kTypeI32: return take(4, p);
-        case kTypeI64:
-        case kTypeDouble: return take(8, p);
-        case kTypeString: {
-            std::int32_t n = 0;
-            if (!readI32(n)) return false;
-            if (n < 0 || n > 65536) { error_ = true; return false; }
-            return take(static_cast<std::size_t>(n), p);
-        }
-        case kTypeStruct: {
-            for (;;) {
-                std::uint8_t ft = 0;
-                if (!readByte(ft)) return false;
-                if (ft == kTypeStop) return true;
-                std::int16_t fid = 0;
-                if (!readI16(fid)) return false;
-                if (!skip(ft, depth + 1)) return false;
-            }
-        }
-        case kTypeMap: {
-            std::uint8_t kt = 0, vt = 0;
-            std::int32_t sz = 0;
-            if (!readByte(kt) || !readByte(vt) || !readI32(sz)) return false;
-            if (sz < 0 || sz > 4096) { error_ = true; return false; }
-            for (std::int32_t i = 0; i < sz; ++i) {
-                if (!skip(kt, depth + 1) || !skip(vt, depth + 1)) return false;
-            }
-            return true;
-        }
-        case kTypeSet:
-        case kTypeList: {
-            std::uint8_t et = 0;
-            std::int32_t sz = 0;
-            if (!readByte(et) || !readI32(sz)) return false;
-            if (sz < 0 || sz > 4096) { error_ = true; return false; }
-            for (std::int32_t i = 0; i < sz; ++i) {
-                if (!skip(et, depth + 1)) return false;
-            }
-            return true;
-        }
-        default:
-            error_ = true;
-            return false;
-        }
-    }
-
-private:
-    const std::uint8_t* data_;
-    std::size_t len_;
-    std::size_t pos_ = 0;
-    bool incomplete_ = false;
-    bool error_ = false;
-};
 
 class Writer {
 public:
@@ -347,45 +235,15 @@ bool ProcessClientReadable(ClientSession& session) {
     if (session.buf.size() > 262144) return false;
 
     while (!session.buf.empty()) {
-        Reader r(session.buf.data(), session.buf.size());
-        std::int32_t first = 0;
-        if (!r.readI32(first)) break;
-        std::string method;
-        std::int32_t seqId = 0;
-        if (first < 0) {
-            if ((static_cast<std::uint32_t>(first) & 0xFFFF0000u) != 0x80010000u) {
-                session.buf.clear();
-                return false;
-            }
-            if (!r.readString(method) || !r.readI32(seqId)) break;
-        } else {
-            if (first > 128) { session.buf.clear(); return false; }
-            const std::uint8_t* p = nullptr;
-            if (!r.take(static_cast<std::size_t>(first), p)) break;
-            method.assign(reinterpret_cast<const char*>(p), static_cast<std::size_t>(first));
-            std::uint8_t legacyType = 0;
-            if (!r.readByte(legacyType) || !r.readI32(seqId)) break;
-        }
-
-        std::string arg1, arg2, arg4;
-        bool structDone = false;
-        while (!r.incomplete() && !r.error()) {
-            std::uint8_t ft = 0;
-            if (!r.readByte(ft)) break;
-            if (ft == kTypeStop) { structDone = true; break; }
-            std::int16_t fid = 0;
-            if (!r.readI16(fid)) break;
-            if (ft == kTypeString && fid == 1) { if (!r.readString(arg1)) break; }
-            else if (ft == kTypeString && fid == 2) { if (!r.readString(arg2)) break; }
-            else if (ft == kTypeString && fid == 4) { if (!r.readString(arg4)) break; }
-            else { if (!r.skip(ft)) break; }
-        }
-        if (r.error()) return false;
-        if (!structDone || r.incomplete()) break;
-
-        session.buf.erase(session.buf.begin(), session.buf.begin() + static_cast<std::ptrdiff_t>(r.pos()));
+        RpcRequest request;
+        std::size_t consumed = 0;
+        const auto result = ParseRpcRequest(session.buf.data(), session.buf.size(), request, consumed);
+        if (result == RpcParseResult::Incomplete) break;
+        if (result == RpcParseResult::Invalid) return false;
+        session.buf.erase(session.buf.begin(), session.buf.begin() + static_cast<std::ptrdiff_t>(consumed));
         Writer w;
-        const bool keepOpen = HandleRpc(method, seqId, arg1, arg2, arg4, w, session.authenticated);
+        const bool keepOpen = HandleRpc(request.method, request.sequence, request.session, request.setting,
+                                        request.credential, w, session.authenticated);
         if (!SendAll(session.sock, w.bytes().data(), w.bytes().size()) || !keepOpen) return false;
     }
     return true;

@@ -3,41 +3,67 @@
 </p>
 
 <h1 align="center">Shared Engine</h1>
-<p align="center"><strong>Un seul moteur Unity pour plusieurs fenêtres de DOFUS 3.</strong></p>
+<p align="center"><strong>Um único motor Unity para várias janelas do DOFUS 3.</strong></p>
 <p align="center">
-  <kbd>Bêta ouverte</kbd> &nbsp; <kbd>Windows x64</kbd> &nbsp; <kbd>Projet indépendant</kbd>
+  <kbd>Beta aberta</kbd> &nbsp; <kbd>Windows x64</kbd> &nbsp; <kbd>Projeto independente</kbd>
 </p>
 
-Shared Engine vise à réduire l’empreinte **mémoire, CPU et GPU** quand vous jouez avec plusieurs comptes, tout en appliquant divers ajustements de performances (gestion du ramasse-miettes, multithreading des animations 2D, cadence adaptative des vues en arrière-plan). Jusqu’à huit fenêtres partagent une même instance d’Unity. Chaque compte conserve sa propre vue, et la fenêtre active garde la priorité pour le rendu et le son.
+O Shared Engine busca reduzir o uso de **memória, CPU e GPU** ao jogar com várias contas, aplicando também ajustes de desempenho (gerenciamento do coletor de lixo, multithreading das animações 2D e taxa adaptativa de quadros das visualizações em segundo plano). Até oito janelas compartilham uma mesma instância do Unity. Cada conta mantém sua própria visualização, e a janela ativa recebe prioridade de renderização e áudio.
 
 > [!WARNING]
-> **Shared Engine est un projet indépendant, sans affiliation avec Ankama. Ankama ne l’approuve pas et ne le soutient pas.**
-> L’extension modifie le fonctionnement du client en mémoire. [Ankama interdit les clients modifiés](https://support.ankama.com/hc/fr/articles/201376953-Reconna%C3%AEtre-le-phishing-et-s-en-prot%C3%A9ger) ; son utilisation se fait à vos risques et peut exposer votre compte à une [sanction](https://support.ankama.com/hc/fr/articles/203883193-Les-diff%C3%A9rents-types-de-sanction).
-> Le logiciel est fourni « en l’état », sans aucune garantie : les auteurs et contributeurs déclinent toute responsabilité en cas de sanction, dysfonctionnement, perte de données ou tout autre dommage lié à son utilisation.
+> **O Shared Engine é um projeto independente, sem vínculo com a Ankama. A Ankama não o aprova nem oferece suporte a ele.**
+> A extensão modifica o funcionamento do cliente em memória. [A Ankama proíbe clientes modificados](https://support.ankama.com/hc/fr/articles/201376953-Reconna%C3%AEtre-le-phishing-et-s-en-prot%C3%A9ger); seu uso é por sua conta e risco e pode expor sua conta a uma [sanção](https://support.ankama.com/hc/fr/articles/203883193-Les-diff%C3%A9rents-types-de-sanction).
+> O software é fornecido "no estado em que se encontra", sem qualquer garantia: autores e colaboradores não assumem responsabilidade por sanções, falhas, perda de dados ou qualquer outro dano relacionado ao uso.
 
-## Bêta ouverte
+## Créditos e origem
 
-La bêta sert à évaluer la **stabilité** et la **compatibilité** sur des machines variées. Les gains de mémoire, de CPU/GPU et de fluidité restent à mesurer pour chaque configuration. Une mise à jour de DOFUS peut rendre l’extension incompatible.
+Este repositório é um fork independente de [Eternam001/Shared-Engine](https://github.com/Eternam001/Shared-Engine), o projeto original. Ele incorpora e adapta as melhorias de distribuição universal desenvolvidas no fork [AlpaGit/Shared-Engine](https://github.com/AlpaGit/Shared-Engine), mantendo os commits de sincronização do repositório original. O trabalho de arquitetura, isolamento de sessões e apresentação multi-janela continua sendo derivado do projeto original.
 
-| Plateforme | Disponibilité |
+## Beta aberta
+
+A beta serve para avaliar a **estabilidade** e a **compatibilidade** em diferentes máquinas. Os ganhos de memória, CPU/GPU e fluidez ainda precisam ser medidos em cada configuração. Uma atualização do DOFUS pode tornar a extensão incompatível.
+
+| Plataforma | Disponibilidade |
 | :--- | :--- |
-| Windows 10 et 11 · x64 | Seule version proposée en bêta |
-| macOS | Aucune version disponible |
-| Linux | Aucune version disponible |
+| Windows 10 e 11 · x64 | Única versão oferecida na beta |
+| macOS | Nenhuma versão disponível |
+| Linux | Nenhuma versão disponível |
 
-**Vous utilisez macOS ou Linux ?** Rejoignez [le Discord du projet](https://discord.gg/V4t4Xg8Ahz) pour participer aux travaux de portage et aux futurs essais.
+**Você usa macOS ou Linux?** Entre no [Discord do projeto](https://discord.gg/V4t4Xg8Ahz) para participar do trabalho de portabilidade e dos próximos testes.
 
 > [!NOTE]
-> Le dépôt public permet d’exécuter les tests portables, mais **ne compilera pas tel quel** : la compilation complète de `version.dll` nécessite trois fichiers non distribués sur GitHub (`scripts/patch_profiles.py`, `core/profiles/profile-<version>.json` et `core/profiles/symbols-<version>.json` de même version). Ces fichiers sont disponibles sur [le Discord du projet](https://discord.gg/V4t4Xg8Ahz).
+> O repositório público contém o caminho universal de compilação. A versão universal usa `scripts/build_universal.py` e uma receita estrutural pública; a adaptação de uma versão futura pode falhar se o cliente alterar profundamente sua estrutura interna.
 
-## Partager un retour
+## Adaptação automática e distribuição universal
 
-Un résultat stable après deux heures nous aide autant qu’un plantage reproductible. Dans une issue GitHub, précisez les versions de Windows, de DOFUS et de Shared Engine, le processeur, la carte graphique, la mémoire vive et le nombre d’écrans.
+`version.dll` pode carregar um migrador embutido que lê `GameAssembly.dll`, `UnityPlayer.dll` e `global-metadata.dat` do cliente instalado, gera e valida `symbols.json` e `profile.json` em runtime e salva o resultado em `%LOCALAPPDATA%\DofusSharedEngine\profiles\<sha256>\`.
 
-Indiquez ensuite le nombre de fenêtres, la durée de l’essai et ce qui s’est passé. Par exemple, « Après 45 minutes avec quatre fenêtres, le son reste sur la première quand je passe à la deuxième. »
+O primeiro lançamento após uma atualização pode ser mais demorado; os lançamentos seguintes reutilizam o cache. Se a validação byte a byte dos pontos de patch falhar, o cliente não é modificado. O hook `FileCheck` foi removido, portanto esta versão não tenta ocultar a presença da DLL.
 
-**Gardez vos données privées.** Écartez les noms de comptes, les chemins personnels, les journaux bruts et les fichiers de vidage mémoire.
+Para criar o pacote universal no Windows, instale Visual Studio Build Tools/MSVC x64, Python 3.12, `pefile`, `capstone` e `pyinstaller`:
+
+```powershell
+$env:PYTHONPATH = "$PWD/tests"
+python -m unittest discover -s tests -p "*_tests.py" -v
+
+$recipe = (Resolve-Path "core/recipes/reference-recipe.json.gz").Path
+pyinstaller --onefile --noconsole --name shared-engine-migrator `
+  --paths scripts --collect-binaries capstone --add-data "$recipe;." `
+  --distpath build-migrator --workpath build-pyinstaller --specpath build-pyinstaller `
+  scripts/runtime_migrator.py
+
+python scripts/build_universal.py --out release-stage --work build-obj `
+  --migrator build-migrator/shared-engine-migrator.exe
+```
+
+## Enviar feedback
+
+Um resultado estável após duas horas é tão útil quanto uma falha reproduzível. Em uma issue do GitHub, informe as versões do Windows, do DOFUS e do Shared Engine, o processador, a placa de vídeo, a memória RAM e o número de monitores.
+
+Informe também o número de janelas, a duração do teste e o que aconteceu. Por exemplo: “Após 45 minutos com quatro janelas, o áudio continua na primeira quando mudo para a segunda.”
+
+**Proteja seus dados privados.** Remova nomes de contas, caminhos pessoais, logs brutos e arquivos de dump de memória.
 
 ---
 
-La [licence MIT](LICENSE) couvre les contributions originales au projet. Elle ne s’étend pas au client DOFUS, aux marques ou aux contenus d’Ankama.
+A [licença MIT](LICENSE) cobre as contribuições originais ao projeto. Ela não se estende ao cliente DOFUS, às marcas ou aos conteúdos da Ankama.

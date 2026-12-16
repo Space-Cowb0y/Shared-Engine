@@ -62,6 +62,7 @@ STANDALONE_SOURCES = (
     STANDALONE_DIR / "host/background_host.cpp",
     STANDALONE_DIR / "host/background_surface.cpp",
     STANDALONE_DIR / "launcher/neutral_zaap_stub.cpp",
+    STANDALONE_DIR / "launcher/neutral_zaap_protocol.cpp",
     STANDALONE_DIR / "host/standalone_host.cpp",
     STANDALONE_DIR / "bootstrap/standalone_mem_patcher.cpp",
     STANDALONE_DIR / "bootstrap/standalone_version_proxy.cpp",

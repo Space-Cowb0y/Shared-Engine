@@ -1,3 +1,4 @@
 #pragma once
 
 #define SHARED_LOADING_RESOURCE 101
+#define SHARED_MIGRATOR_RESOURCE 102

@@ -82,7 +82,7 @@ enum class AppelSession : unsigned {
     PlayMusicInnerEzn, PlayAmbInnerEzn, ReleaseMusicInstanceAudio,
     SauvegardeConteneurOptionsJson,
     GardeCurseurDofus0, GardeCurseurDofus1, GardeCurseurDofus2,
-    FpsChargementCarteErf, FileCheckFileExists,
+    FpsChargementCarteErf, ReservedFileCheckRemoved,
     AutomateAttenteJetonRelogin, ConstructeurEcranAuthBdc,
     AjouteElementCarteUi, RafraichitMarqueursCarteUi,
     IgnoreReordonnancementCacheLru, NotifieChangementPeripheriqueEntree,

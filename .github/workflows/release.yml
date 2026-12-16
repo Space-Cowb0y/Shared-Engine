@@ -1,0 +1,125 @@
+name: Build & Auto-Release Shared-Engine
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pefile capstone pyinstaller
+
+      - name: Run Python unit tests
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = "$PWD/tests"
+          python -m unittest discover -s tests -p "*_tests.py" -v
+
+      - name: Build embedded shared-engine-migrator.exe
+        shell: pwsh
+        run: |
+          $recipe = (Resolve-Path "core/recipes/reference-recipe.json.gz").Path
+          pyinstaller --onefile --noconsole --name shared-engine-migrator `
+            --paths scripts `
+            --collect-binaries capstone `
+            --add-data "$recipe;." `
+            --distpath build-migrator `
+            --workpath build-pyinstaller `
+            --specpath build-pyinstaller `
+            scripts/runtime_migrator.py
+
+      - name: Build all-in-one universal version.dll
+        shell: pwsh
+        run: |
+          python scripts/build_universal.py `
+            --out release-stage `
+            --work build-obj `
+            --migrator build-migrator/shared-engine-migrator.exe
+
+      - name: Package turnkey release archive and SHA-256 checksums
+        shell: pwsh
+        run: |
+          Copy-Item scripts/Install-SharedEngine.bat release-stage/Install-SharedEngine.bat
+          Copy-Item scripts/Uninstall-SharedEngine.bat release-stage/Uninstall-SharedEngine.bat
+
+          @"
+          Shared-Engine - Edition Cle en Main (fichier unique version.dll)
+          ================================================================
+
+          Installation rapide (au choix) :
+          Option 1 (1 clic) : Fermer Dofus, puis double-cliquer sur Install-SharedEngine.bat.
+          Option 2 (manuel) : Copier uniquement version.dll dans le dossier de Dofus 3 (a cote de Dofus.exe).
+
+          Mises a jour automatiques de Dofus 3 :
+          - Tout est integre dans le seul fichier version.dll (aucune recompilation requise).
+          - Au premier lancement ou apres une mise a jour de Dofus 3, une petite fenetre
+            d'adaptation automatique apparait une seule fois pendant la generation du cache
+            (%LOCALAPPDATA%\DofusSharedEngine\profiles\<sha256>\), puis Dofus demarre normalement.
+          - Tous les lancements suivants utilisent le cache instantanement.
+
+          Desinstallation :
+          - Double-cliquer sur Uninstall-SharedEngine.bat ou supprimer version.dll du dossier Dofus.
+
+          Note :
+          - Le hook FileCheck a ete retire : cette version n'intercepte pas le controle d'integrite FileCheck.
+          "@ | Set-Content -Path release-stage/README.txt -Encoding UTF8
+
+          $files = @("version.dll", "Install-SharedEngine.bat", "Uninstall-SharedEngine.bat", "README.txt")
+          $sums = foreach ($f in $files) {
+            $h = (Get-FileHash -Algorithm SHA256 -Path "release-stage/$f").Hash.ToLowerInvariant()
+            "$h  $f"
+          }
+          $sums | Set-Content -Path release-stage/SHA256SUMS.txt -Encoding ASCII
+
+          Compress-Archive `
+            -Path release-stage/version.dll, release-stage/Install-SharedEngine.bat, release-stage/Uninstall-SharedEngine.bat, release-stage/README.txt, release-stage/SHA256SUMS.txt `
+            -DestinationPath release-stage/Shared-Engine-win64.zip -Force
+          Get-ChildItem release-stage
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+          $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmm")
+          $tag = "build-$stamp-$shortSha"
+          $notes = @"
+          Build automatique cle en main depuis ``$shortSha`` (``$env:GITHUB_REF_NAME``).
+
+          ### Installation en 10 secondes
+          1. Fermer Dofus.
+          2. Telecharger **uniquement ``version.dll``** et le poser dans le dossier de Dofus 3 (a cote de ``Dofus.exe``), **ou** telecharger ``Shared-Engine-win64.zip`` et double-cliquer sur ``Install-SharedEngine.bat``.
+          3. Lancer Dofus normalement via Ankama Launcher.
+
+          ### Mises a jour Dofus automatiques
+          - ``version.dll`` embarque le moteur de migration autonome : en cas de mise a jour de Dofus 3, il regenere et verifie automatiquement ``symbols.json`` et ``profile.json`` a la volee dans ``%LOCALAPPDATA%\DofusSharedEngine\profiles\``, sans rien reinstaller ni recompiler.
+          - Le hook ``FileCheck`` est retire de ce fork (aucune interception du controle ``FileCheck``).
+          "@
+          gh release create $tag `
+            release-stage/version.dll `
+            release-stage/Shared-Engine-win64.zip `
+            release-stage/SHA256SUMS.txt `
+            --title "Shared-Engine $tag" `
+            --notes $notes `
+            --latest

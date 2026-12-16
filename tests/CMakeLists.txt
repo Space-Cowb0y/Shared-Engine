@@ -35,6 +35,10 @@ add_shared_test(d3d12_completion d3d12_completion_tests.cpp)
 add_shared_test(session_cleanup_policy session_cleanup_policy_tests.cpp)
 add_shared_test(animator_pool animator_pool_tests.cpp)
 add_shared_test(stall_sampler stall_sampler_tests.cpp)
+add_shared_test(runtime_symbols runtime_symbols_tests.cpp ../core/runtime/client_symbols_runtime.cpp)
+add_shared_test(launch_request_parser launch_request_parser_tests.cpp ../core/host/launch_request_parser.cpp)
+add_shared_test(neutral_zaap_protocol neutral_zaap_protocol_tests.cpp
+    ../standalone/launcher/neutral_zaap_protocol.cpp)
 
 find_package(Threads REQUIRED)
 target_link_libraries(presentation_extent PRIVATE Threads::Threads)
@@ -71,6 +75,7 @@ if(Python3_Interpreter_FOUND)
         set_property(DIRECTORY APPEND PROPERTY python_fixtures "${fixture}")
     endfunction()
     add_python_test(artifact_publish artifact_publish_tests.py)
+    add_python_test(auto_update auto_update_tests.py)
     add_python_test(core_build_identity core_build_tests.py)
     add_python_test(dependencies dependency_tests.py)
     add_python_test(manifest_integrity manifest_tests.py)
@@ -80,7 +85,6 @@ if(Python3_Interpreter_FOUND)
 endif()
 
 if(WIN32 AND MSVC)
-    add_shared_test(file_check file_check_tests.cpp ../core/runtime/file_check.cpp)
     add_shared_test(native_exception native_exception_tests.cpp ../core/runtime/native_exception.cpp)
     add_shared_test(view_diagnostics view_diagnostics_tests.cpp ../core/runtime/view_diagnostics.cpp)
     target_compile_definitions(view_diagnostics PRIVATE DOFUS_SHARED_ENGINE UNICODE _UNICODE)
@@ -92,7 +96,8 @@ if(WIN32 AND MSVC)
     add_shared_test(scene_layers scene_layers_tests.cpp ../core/world/scene_layers.cpp)
     add_shared_test(scene_visibility scene_visibility_tests.cpp ../core/world/map_frustum.cpp)
     add_shared_test(ui_contract ui_contract_tests.cpp ../core/input/device_bindings.cpp
-        ../core/input/ui_event_bindings.cpp ../core/presentation/view_api.cpp)
+        ../core/input/ui_event_bindings.cpp ../core/presentation/view_api.cpp
+        ../core/runtime/client_symbols_runtime.cpp)
     target_compile_definitions(ui_contract PRIVATE DOFUS_SHARED_ENGINE UNICODE _UNICODE)
     target_include_directories(ui_contract PRIVATE ui_fixtures)
     target_compile_options(ui_contract PRIVATE "/FI${CMAKE_CURRENT_SOURCE_DIR}/ui_fixtures/ui_metadata.h")
@@ -176,7 +181,7 @@ if(WIN32 AND MSVC)
         presentation/view_api presentation/view_state presentation/frame_rate_policy
         presentation/window_reveal presentation/window_occlusion presentation/window_visibility
         presentation/renderers/dib_buffers
-        runtime/file_check runtime/journal runtime/runtime_state runtime/native_exception session_abi windows_api
+        runtime/journal runtime/runtime_state runtime/native_exception session_abi windows_api
         sessions/layer_state sessions/options_state sessions/session_cleanup_policy sessions/session_state sessions/ui_state sessions/view_bindings
         presentation/render_target presentation/view_composition presentation/view_target world/map_state world/world_state
         world/scene_layers world/urp_camera_fields)

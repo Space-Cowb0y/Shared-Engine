@@ -11,8 +11,9 @@ import sys
 ENGINE_ROOT = Path(__file__).resolve().parents[1]
 CORE_DIR = ENGINE_ROOT / "core"
 CORE_SOURCES = tuple(CORE_DIR / source for source in (
+    "host/launch_request_parser.cpp",
     "runtime/core_il2cpp.cpp",
-    "runtime/file_check.cpp",
+    "runtime/client_symbols_runtime.cpp",
     "runtime/log_files.cpp",
     "runtime/journal.cpp",
     "runtime/native_exception.cpp",

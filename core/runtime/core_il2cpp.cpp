@@ -242,11 +242,11 @@ bool LieApiInterface(HMODULE jeu) {
     apiInterface.classeBus = FindClass("", symbols::Bus_Class);
     if (!apiInterface.classeBus) return false;
 
-    constexpr std::array<const char*, 4> classes{
+    const std::array<const char*, 4> classes{
         symbols::Ui_LayerServiceClass, symbols::Ui_ThemeServiceClass,
         symbols::Ui_ScreenServiceClass, symbols::Ui_TooltipServiceClass
     };
-    constexpr std::array<const char*, 4> champs{
+    const std::array<const char*, 4> champs{
         symbols::Ui_LayerServiceBusField, symbols::Ui_ThemeServiceBusField,
         symbols::Ui_ScreenServiceBusField, symbols::Ui_TooltipServiceBusField
     };

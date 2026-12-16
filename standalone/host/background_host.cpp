@@ -1,6 +1,7 @@
 #include "background_host.h"
 #include "standalone/launcher/neutral_zaap_stub.h"
 
+#include <algorithm>
 #include <shellapi.h>
 #include <cstring>
 #include <cwchar>
@@ -125,8 +126,10 @@ LaunchTarget ConnectOrClaim(const wchar_t* executable, std::string_view request,
     if (!pipeName || !claimName) return {};
     try {
         LaunchTarget target{};
+        const ULONGLONG startTick = GetTickCount64();
+        const ULONGLONG hardCap = startTick + 300000ULL;
         std::size_t currentHost = 0;
-        ULONGLONG deadline = GetTickCount64() + timeoutMs;
+        ULONGLONG deadline = startTick + timeoutMs;
 
         const auto selection = SelectHostSlot(
             MaxSharedHosts,
@@ -169,7 +172,16 @@ LaunchTarget ConnectOrClaim(const wchar_t* executable, std::string_view request,
                 return error == ERROR_PIPE_BUSY ? HostProbeOutcome::Wait : HostProbeOutcome::Abort;
             },
             [&](std::size_t) -> bool {
-                if (GetTickCount64() >= deadline) return false;
+                const ULONGLONG now = GetTickCount64();
+                // A one-time profile migration can temporarily delay the first host.
+                // Extend the local wait, but retain a hard upper bound.
+                if (HANDLE migrating = OpenEventW(SYNCHRONIZE, FALSE, L"Local\\DofusSharedEngineMigrating")) {
+                    CloseHandle(migrating);
+                    if (now < hardCap) {
+                        deadline = (std::min)(hardCap, now + static_cast<ULONGLONG>(timeoutMs));
+                    }
+                }
+                if (now >= deadline || now >= hardCap) return false;
                 Sleep(50);
                 return true;
             });

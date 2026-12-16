@@ -1,6 +1,5 @@
 #include "runtime/runtime_state.h"
 #include "runtime/native_exception.h"
-#include "runtime/file_check.h"
 #include "runtime/sentry_neutralizer.h"
 #include "audio/audio_bindings.h"
 #include "audio/audio_fmod.h"
@@ -56,8 +55,6 @@ std::uintptr_t AppelOriginal(AppelSession appel, void* argument, std::uintptr_t 
 std::uintptr_t AppelAvecSession(void* argument, std::uintptr_t suivant, void* proprietaire, AppelSession appel,
                                 const void* original, const void* methode, void* progression) {
     switch (appel) {
-    case AppelSession::FileCheckFileExists:
-        return FileCheckFileExists(argument, original, methode);
     case AppelSession::CycleCompositeur:
     case AppelSession::InitialiseSessionVisuelle:
         AppelleCycleVisuel(argument, appel == AppelSession::CycleCompositeur ? argument : proprietaire, appel, original, methode);
