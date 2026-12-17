@@ -1,0 +1,47 @@
+name: Comparar forks
+
+on:
+  schedule:
+    - cron: '23 12 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/compare_upstreams.py'
+      - 'tests/upstream_review_tests.py'
+      - 'upstream-review.json'
+      - '.github/workflows/upstream-review.yml'
+  pull_request:
+    paths:
+      - 'scripts/compare_upstreams.py'
+      - 'tests/upstream_review_tests.py'
+      - 'upstream-review.json'
+      - '.github/workflows/upstream-review.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Comparar e registrar decisões
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.13'
+      - name: Testar comparador com históricos Git locais
+        run: python -B -X utf8 tests/unittest_runner.py upstream_review_tests.py
+      - name: Consultar commits públicos
+        run: python -B -X utf8 scripts/compare_upstreams.py
+      - name: Exibir relatório em PT-BR
+        run: cat obj/upstream-review/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Preservar relatórios Markdown e JSON
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: comparacao-forks
+          path: obj/upstream-review/report.*
+          retention-days: 30

@@ -158,6 +158,17 @@ void CheckOptions() {
     CHECK((flags == decltype(flags){0, 0, 1}));
     SynchroniseTemoinsOptions(0);
     CHECK(flags == host && writes == 6);
+
+    // Fechar ou reutilizar uma sessão limpa suas flags de opções e restaura as flags do host,
+    // impedindo chamadas antecipadas de SubscribeToChangesAfterLoad na próxima sessão.
+    options[last - 1].chargees[0] = 1;
+    options[last - 1].chargees[1] = 1;
+    options[last - 1].chargees[2] = 1;
+    SynchroniseTemoinsOptions(last);
+    CHECK((flags == decltype(flags){1, 1, 1}) && temoinsOptionsActifs == last);
+    ReinitialiseOptionsSession(last);
+    CHECK(options[last - 1].chargees[0] == 0 && options[last - 1].chargees[1] == 0 && options[last - 1].chargees[2] == 0);
+    CHECK(temoinsOptionsActifs == 0 && flags == host);
 }
 
 void CheckMapState() {

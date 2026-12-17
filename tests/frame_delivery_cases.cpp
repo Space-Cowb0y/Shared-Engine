@@ -291,6 +291,7 @@ void CheckFrameDelivery() {
 
 void CheckResizeRecovery() {
     const auto frame = SetupFrame();
+    view.renderTarget.owned = true; // Verifica a liberação de um alvo criado pela vista.
     SetPresenterStatus(false, 12);
     amorcages[slot].texture = &original;
     vueApi.typeAppareilGraphique = [](const void*) { return DIRECT3D12; };

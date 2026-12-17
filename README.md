@@ -56,6 +56,10 @@ python scripts/build_universal.py --out release-stage --work build-obj `
   --migrator build-migrator/shared-engine-migrator.exe
 ```
 
+## Acompanhamento dos forks
+
+O pipeline **Comparar forks** gera relatórios diários em PT-BR sobre mudanças de AlpaGit e Eternam001, identifica patches equivalentes e preserva as decisões de integração ou adiamento. Consulte a [revisão e os comandos locais](docs/upstream-review.md). As mudanças de código continuam passando por análise de compatibilidade e testes antes da integração.
+
 ## Enviar feedback
 
 Um resultado estável após duas horas é tão útil quanto uma falha reproduzível. Em uma issue do GitHub, informe as versões do Windows, do DOFUS e do Shared Engine, o processador, a placa de vídeo, a memória RAM e o número de monitores.

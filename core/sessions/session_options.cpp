@@ -1,6 +1,8 @@
 #include "options_state.h"
 #include "audio/audio_fmod.h"
+#include "presentation/frame_rate_policy.h"
 #include "presentation/view_state.h"
+#include "presentation/win32_view.h"
 #include "sessions/session_state.h"
 #include "sessions/ui_state.h"
 #include "world/world_state.h"
@@ -148,13 +150,22 @@ void SynchroniseTemoinsOptions(int cible) {
     temoinsOptionsActifs = cible;
 }
 
+void ReinitialiseOptionsSession(int s) {
+    if (!EstSessionSecondaire(s) || !optionsSecondaires) return;
+    std::memset(optionsSecondaires[s - 1].chargees, 0, sizeof(optionsSecondaires[s - 1].chargees));
+    if (temoinsOptionsActifs == s) {
+        SynchroniseTemoinsOptions(0);
+    }
+}
+
 
 namespace {
 
 bool enCoursSyncOptionsMachine = false;
 bool sauvegardeOptionsBObservee = false;
 
-unsigned PropageUneOptionPartagee(int sessionSrc, void* contSrc, const ChampOptionPartagee& opt) {
+unsigned PropageUneOptionPartagee(int sessionSrc, void* contSrc, const ChampOptionPartagee& opt,
+                                  bool optionModifieeDirectement) {
     void* optSrc = nullptr;
     api.fieldGetValue(contSrc, opt.champConteneur, &optSrc);
     if (!optSrc) return 0;
@@ -164,15 +175,20 @@ unsigned PropageUneOptionPartagee(int sessionSrc, void* contSrc, const ChampOpti
     std::uint8_t sliderMuteSrc = 0;
     std::int32_t sliderValSrc = 0;
     int cadenceReelle = 0;
+    bool memoriseCadence = false;
     if (opt.type == TypeOptionPartagee::Booleen) {
         api.fieldGetValue(optSrc, opt.champValeur, &boolSrc);
         boolSrc = boolSrc ? 1u : 0u;
     } else if (opt.type == TypeOptionPartagee::Entier) {
         api.fieldGetValue(optSrc, opt.champValeur, &intSrc);
         if (opt.estFps) {
+            const bool horsFocus = EstCadenceHorsFocusActive();
+            const bool sourceFocus = SessionFenetrePremierPlan() == sessionSrc;
             cadenceReelle = vueApi.cadenceCible ? vueApi.cadenceCible(nullptr) : intSrc;
             if (cadenceReelle == 0 || cadenceReelle == 8) cadenceReelle = intSrc;
-            if (cadenceReelle != 0 && cadenceReelle != 8) {
+            memoriseCadence = ShouldRecordFpsOption(
+                cadenceReelle, optionModifieeDirectement, horsFocus, sourceFocus);
+            if (memoriseCadence) {
                 vues[sessionSrc].cadenceActive = cadenceReelle;
                 vues[sessionSrc].cadenceActiveConnue = true;
                 cadenceActiveUnity = cadenceReelle;
@@ -234,7 +250,7 @@ unsigned PropageUneOptionPartagee(int sessionSrc, void* contSrc, const ChampOpti
             } else if (opt.type == TypeOptionPartagee::Entier) {
                 void* args[]{&intSrc};
                 pointeurApi.appelle(opt.methodeSet, optDst, args, &exception);
-                if (!exception && opt.estFps && cadenceReelle != 0 && cadenceReelle != 8) {
+                if (!exception && opt.estFps && memoriseCadence) {
                     vues[dst].cadenceActive = cadenceReelle;
                     vues[dst].cadenceActiveConnue = true;
                 }
@@ -272,7 +288,7 @@ void SynchroniseOptionsMachine(int sessionSrc, void* cacheSrc) {
     ScopedBoolFlag gardeSync(enCoursSyncOptionsMachine);
     unsigned nbAppliquees = 0;
     for (const auto& opt : apiEtatOptions.optionsPartagees) {
-        nbAppliquees += PropageUneOptionPartagee(sessionSrc, contSrc, opt);
+        nbAppliquees += PropageUneOptionPartagee(sessionSrc, contSrc, opt, false);
     }
     if (nbAppliquees > 0 && !synchroOptionsPartageesObservee) {
         synchroOptionsPartageesObservee = true;
@@ -310,7 +326,7 @@ void AppelEcritOptionJson(void* option, std::uintptr_t valeur, const void* origi
         unsigned nb = 0;
         {
             ScopedBoolFlag gardeSync(enCoursSyncOptionsMachine);
-            nb = PropageUneOptionPartagee(sessionSrc, contSrc, opt);
+            nb = PropageUneOptionPartagee(sessionSrc, contSrc, opt, true);
         }
         if (nb > 0 && !synchroOptionDirecteObservee) {
             synchroOptionDirecteObservee = true;

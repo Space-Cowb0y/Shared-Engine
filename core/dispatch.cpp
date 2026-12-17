@@ -4,6 +4,7 @@
 #include "audio/audio_bindings.h"
 #include "audio/audio_fmod.h"
 #include "presentation/view_state.h"
+#include "presentation/renderers/d3d11_presenter.h"
 #include "presentation/render_target.h"
 #include "presentation/win32_view.h"
 #include "sessions/session_state.h"
@@ -1335,6 +1336,7 @@ void Tick(void* compositor) {
             PrechargeUiSettingsPopUpQueueSiPret();
             DraineAffichagesMinimapCarteUi();
             DraineRafraichissementsCarteUi();
+            ReleaseCompletedD3D11Presenters();
             const auto viewFrame = PrepareViewFrame(compteurTramesRendu);
             if (viewFrame.hasViews) {
                 MaintientCadencePremierPlan(
@@ -1376,7 +1378,6 @@ void Tick(void* compositor) {
             const std::uint64_t tTickB = PerfHorloge();
             __try {
                 ActualiseMondeSecondaire(sComp);
-                ActualiseClics(sComp);
             } __except (EXCEPTION_EXECUTE_HANDLER) {
                 ArreteVueSurException(sComp);
             }
@@ -1387,18 +1388,18 @@ void Tick(void* compositor) {
                 vues[sComp].champTexteActif = false;
                 Log("ui=keyboard_input_interrupted");
             }
-            if (apiClavierPrete) {
-                DWORD codeExceptionClavier = 0;
+            {
+                DWORD codeExceptionEntrees = 0;
                 __try {
-                    ActualiseClavier(sComp);
-                    ActualiseSouris(sComp);
-                } __except (codeExceptionClavier = GetExceptionCode(), EXCEPTION_EXECUTE_HANDLER) {
-                    char msgClavier[96]{};
-                    _snprintf_s(msgClavier, sizeof(msgClavier), _TRUNCATE,
+                    ActualiseEntreesFenetre(sComp);
+                    if (apiClavierPrete) ActualiseSouris(sComp);
+                } __except (codeExceptionEntrees = GetExceptionCode(), EXCEPTION_EXECUTE_HANDLER) {
+                    char msgEntrees[96]{};
+                    _snprintf_s(msgEntrees, sizeof(msgEntrees), _TRUNCATE,
                                 "input=keyboard_dispatch_interrupted code=0x%08lx session=%c",
-                                static_cast<unsigned long>(codeExceptionClavier), LettreSession(sComp));
-                    Log(msgClavier);
-                    LibereClavier(sComp, true);
+                                static_cast<unsigned long>(codeExceptionEntrees), LettreSession(sComp));
+                    Log(msgEntrees);
+                    if (apiClavierPrete) LibereClavier(sComp, true);
                 }
             }
             __try {

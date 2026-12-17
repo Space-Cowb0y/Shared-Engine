@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "upstreams": [
+    {
+      "repository": "AlpaGit/Shared-Engine",
+      "branch": "main",
+      "reviewed_head": "7e64a6be8ae5ca9f30e6d4c54c73c1b1de37cf6a",
+      "decisions": {
+        "7e64a6be8ae5ca9f30e6d4c54c73c1b1de37cf6a": {
+          "status": "equivalente",
+          "reason": "Merge de 6aaf6b9 com 7b3ad10; funcionalidades já adaptadas em 2ffd76c. Preservados os parsers locais, PT-BR e o limite de espera da migração."
+        }
+      }
+    },
+    {
+      "repository": "Eternam001/Shared-Engine",
+      "branch": "main",
+      "reviewed_head": "cc2111fa7f835b9224cbbee6814a12ee1d03867f",
+      "decisions": {
+        "f9ab2803cd3df7f444fc7379cde57a4cc4a923ed": {"status": "adiado", "reason": "O viewport depende de Ui_ViewportCameraField, Ui_ViewportApplyRectMethod e Ui_ViewportLayoutBarsMethod, ausentes do catálogo e da receita universal."},
+        "4ee6a14f6af25eaad6a21722e195afb1a15d8c27": {"status": "adiado", "reason": "ColorPicker exige novo hook e layout de coroutine validado por versão; a receita atual não contém essa operação."},
+        "e1cedad6eb091fc630aa1dd5118bdf888ed4f946": {"status": "adiado", "reason": "SpellList exige novo hook de coroutine e receita correspondente."},
+        "a537c37f957b1d4307d989176c06aedb4d2b6887": {"status": "integrado", "reason": "Evita gravar o limite temporário de FPS como preferência permanente."},
+        "3c05aed96289bf4f78c8a48ed57e87b40615e8f4": {"status": "adiado", "reason": "Portar/arremessar, modo criatura e área de movimento exigem novos hooks e offsets de coroutines comprovados por versão."},
+        "742778ee5ba3a87d7f0cdda17d9b5f7cd85fa25f": {"status": "integrado", "reason": "Preserva a ordem de mouse/teclado e a posição da soltura; restaura o contexto visual dos atalhos."},
+        "33d2bc2680786c7a14994a87f1fe4e4e1f24d1e9": {"status": "integrado", "reason": "Adiada a liberação D3D12 até a conclusão da GPU, com diagnóstico de remoção. Conflitos resolvidos sem importar o viewport dependente de símbolos."},
+        "d1ea7e38253afb8376d28ba0ba2e62352eaa241b": {"status": "adiado", "reason": "Skin deferral exige três novos hooks de aplicação de skins, ausentes da receita universal. Não ativar apenas o dispatcher."},
+        "b92dde10bd05c8d2cba212bf7e7cc1e426b7e13c": {"status": "integrado", "reason": "Isola referências estáticas dos serviços de atributos por sessão, verificando tipo e flags via metadados."},
+        "9c0bf412706a641e92f82ce4ae590c078dad5d12": {"status": "integrado", "reason": "Preserva handles até o encerramento dos workers Animator2D, com espera não bloqueante na thread Unity."},
+        "3f70fd159bca0d947ea7b92d5f773fccc33a4d2b": {"status": "adiado", "reason": "Depende do viewport de f9ab280; deve ser integrado junto aos símbolos e à validação da receita correspondente."},
+        "46b82511972b7999816b99202c1ab5b533513330": {"status": "integrado", "reason": "Retém swap chain e janela até Present terminar e rejeita eventos de gerações antigas no D3D11."},
+        "cc2111fa7f835b9224cbbee6814a12ee1d03867f": {"status": "integrado", "reason": "Limpa flags de opções carregadas ao fechar ou reutilizar uma sessão secundária."}
+      }
+    }
+  ]
+}

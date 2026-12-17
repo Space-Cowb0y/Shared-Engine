@@ -4,6 +4,9 @@
 
 namespace shared_engine {
 
+inline constexpr int UnfocusedVisibleFpsCap = 30;
+inline constexpr int UnfocusedHiddenFpsCap = 20;
+
 struct FrameRateDecision {
     int remembered;
     bool updateActive;
@@ -12,10 +15,12 @@ struct FrameRateDecision {
 
 class FrameRatePolicy {
 public:
-    // The runtime temporarily reports 8 or 30 FPS in the background. Zero is
-    // transient too. A user preference already stored for a view takes precedence.
+    // O runtime informa temporariamente 8 ou 30 FPS em segundo plano, e nosso
+    // limite sem foco escreve 20 ou 30 FPS. Zero também é transitório.
+    // A preferência do usuário já armazenada para a vista tem prioridade.
     static constexpr bool CanLearn(int current) noexcept {
-        return current != 8 && current != 30 && current != 0;
+        return current != 8 && current != UnfocusedHiddenFpsCap
+            && current != UnfocusedVisibleFpsCap && current != 0;
     }
 
     void Observe(int current) noexcept {
@@ -38,8 +43,15 @@ private:
     std::optional<int> initial_;
 };
 
-inline constexpr int UnfocusedVisibleFpsCap = 30;
-inline constexpr int UnfocusedHiddenFpsCap = 20;
+// Decide se a sincronização deve gravar targetFrameRate como preferência da sessão.
+// O salvamento em lote (SaveAllOptionsManager) pode ocorrer sem foco e não deve
+// persistir nosso limite temporário de 20/30 FPS usado em segundo plano.
+constexpr bool ShouldRecordFpsOption(int candidate, bool directChange,
+                                     bool unfocusedCapActive, bool sourceFocused) noexcept {
+    if (unfocusedCapActive || candidate == 0 || candidate == 8) return false;
+    if (directChange) return true;
+    return sourceFocused && FrameRatePolicy::CanLearn(candidate);
+}
 
 struct UnfocusedFrameRateDecision {
     int target;
