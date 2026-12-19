@@ -4,6 +4,7 @@
 #include "audio/audio_fmod.h"
 #include "presentation/view_composition.h"
 #include "presentation/view_state.h"
+#include "input/account_hotkeys.h"
 #include "world/map_state.h"
 #include "world/world_state.h"
 #include "host/launch_request_parser.h"
@@ -441,6 +442,9 @@ void PublieParametresLanceur(int s, const LauncherFields& values) {
     erreursSessionFermee[s].store(nullptr, std::memory_order_release);
     parametresLanceurSessions[s].valeurs = values;
     parametresLanceurSessions[s].pret = true;
+    // Os campos são zerados após o lançamento: a identidade para a ordem
+    // persistida dos atalhos precisa ser memorizada agora.
+    MemoriseIdentiteSession(s, values);
     int cible = nombreSessionsCibles.load(std::memory_order_acquire);
     while (s + 1 > cible
         && !nombreSessionsCibles.compare_exchange_weak(cible, s + 1, std::memory_order_acq_rel)) {}
@@ -625,6 +629,7 @@ static void ImportRequestedAccounts(ULONGLONG now) {
                             amorcages[slot].referenceErreur = nullptr;
                         }
                         parametresLanceurSessions[slot].valeurs = account.launchFields;
+                        MemoriseIdentiteSession(slot, account.launchFields);
                         parametresLanceurSessions[slot].tente = false;
                         parametresLanceurSessions[slot].pret = true;
                         amorcages[slot].etat.store(EtatAmorcage::Disponible, std::memory_order_release);

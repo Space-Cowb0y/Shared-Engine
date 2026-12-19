@@ -2,6 +2,34 @@
 
 ## 1. Implementado
 
+### Atualização seletiva do repositório principal — 19/12/2026
+
+- Consultado `Eternam001/Shared-Engine/main` em `64633a2a53440b77c9cf561c7709ee627a161336`. Integrado `9d47d9b`: preservação de elementos de interface recicláveis sem painel, isolamento dos cartões do mercado por sessão e falha segura ao construir coleções.
+- Incluídos os testes de regressão da origem em `tests/isolation_cases.cpp`. A receita pública já contém `Ui_ViewHubClass`; ABI, offsets, protocolo, receita e exports foram preservados.
+- Adiada a renomeação de identificadores de `64633a2` (122 arquivos), que exige adaptar também o código exclusivo do fork. Os seis commits dependentes de símbolos/hooks anteriormente adiados continuam pendentes. A integração não representa igualdade com a árvore do upstream.
+- Preservado o trabalho local dos atalhos: os 11 arquivos modificados/não rastreados foram comparados por SHA-256 antes de acrescentar esta seção. Backup dos arquivos locais e dos alvos da integração: `obj/upstream-sync-20261219/before-integration.zip` e manifesto JSON correspondente.
+- Build limpo MSVC x64 com `/W4 /WX` concluído. CTest no sandbox: **87/88 passaram**; a falha de `d3d11_warp` também ocorreu no binário anterior. Executado fora do sandbox, **d3d11_warp passou**. Todos os 88 casos passaram nos ambientes descritos, sem exclusões ou alteração das asserções. Relatórios em `obj/upstream-sync-20261219/tests/results.xml` e `d3d11-desktop.xml` no mesmo diretório.
+- Build universal e verificação de identidade/exports concluídos. Artefato: `obj/upstream-sync-20261219/dist/version.dll`, SHA-256 `99dd5479ca5443e4f35d6bce5e2658c78f75caf805518a0d725824e7563606b8`; `core_source_sha256=7dc630277d42843795b53321fb0d6e2d8fedc0ca1c30bd9ad63af2a6a9d9be43`.
+- Atualizados `upstream-review.json` e `docs/upstream-review.md`. Comparação remota concluída sem novos commits por revisar, mantendo sete decisões adiadas.
+- Limites: DLL de validação sem migrador embutido; sem instalação no jogo, teste com cliente real, `standalone_e2e`, teste de reprodutibilidade, commit ou push nesta etapa.
+
+### Atalhos de troca de conta e ordem das janelas
+
+- Não existia nenhum atalho de troca de conta: o teclado só alcançava a janela em primeiro plano e a seleção era exclusiva por clique. Adicionado um sistema completo:
+  - Módulo portátil de configuração (`core/host/account_hotkey_config.h/.cpp`): atalhos (`Ctrl+1..9` selecionam pela ordem atual, `Ctrl+Tab`/`Ctrl+Shift+Tab` próxima/anterior, `Ctrl+Shift+Setas` reordenam), ordem persistida por identidade de conta (hash FNV-1a 64 dos campos do lançador, capturada no staging antes do zeramento em `ui_bootstrap.cpp`) e serialização JSON via `mini_json.h`. Entradas malformadas caem no padrão; `order` inválida é descartada inteira.
+  - Cola Win32 (`core/input/account_hotkeys.h/.cpp`): registro global via `RegisterHotKey` na primeira janela secundária viva, despacho no `VueWndProc` (`WM_HOTKEY`), troca de foco com `SetForegroundWindow` e fallback por `AttachThreadInput`, persistência atômica em `shared-engine-hotkeys.json` ao lado do módulo.
+  - O `focusedSession` já era derivado por quadro de `GetForegroundWindow()` (`window_visibility.cpp`), então a troca de janela propaga sozinha para teclado, apresentação e áudio.
+- A variável de ambiente `SHARED_ENGINE_DISABLE_HOTKEYS=1` desliga o sistema (usada pelos testes `view_*` para não registrar atalhos globais durante a validação).
+- Limitação conhecida: `RegisterHotKey` consome a combinação globalmente; quando outro aplicativo está em primeiro plano o atalho é ignorado, porém a tecla é absorvida. Edite o JSON para trocar as combinações.
+- Novos fontes registrados em `scripts/core_build.py` e novos testes em `tests/account_hotkey_config_tests.cpp` (portáteis, sem Win32).
+
+### Validação dos atalhos — 18/12/2026
+
+- Build MSVC x64 completo em `obj/hotkeys-tests` (`SHARED_ENGINE_SYMBOLS_DIR=core`): os dois novos fontes compilam com `/W4 /WX`, o `view_lifetime` inteiro linka com eles e o `ui_bootstrap.cpp`/`win32_view.cpp` modificados.
+- CTest: **88/88 passaram**, incluindo o novo `account_hotkey_config` e todos os cenários `view_*` (executados com `SHARED_ENGINE_DISABLE_HOTKEYS=1` para não registrar atalhos globais durante a validação). Desta vez `d3d11_warp` também passou nesta sessão.
+- Build universal em `obj/hotkeys-dist/version.dll` (sha256 `e03b81ed5e93d7da49877b6de50b5fb128d7957ebfc20772ab8463118d611221`); identidade do núcleo validada por `scripts/core_build.py`: `core_source_sha256=629ef96be1dc60f7f7f67217a392898fa56c2bd558facdb581f12e9227836c12`.
+- Não foi feito teste com o cliente real nem com hotkeys pressionadas ao vivo; a troca de foco usa `SetForegroundWindow` com fallback por `AttachThreadInput` e depende do estado de primeiro plano do Windows.
+
 ### Auditoria e localização
 
 - Auditoria inicial de build, testes, compatibilidade e superfície de segurança.
@@ -76,6 +104,10 @@
 
 ## 2. Decisões técnicas e restrições
 
+- Os atalhos usam `RegisterHotKey` (global por natureza): a ação só executa quando uma janela do processo está em primeiro plano, mas a combinação é absorvida mesmo com outro aplicativo focado; `SHARED_ENGINE_DISABLE_HOTKEYS=1` desliga o sistema inteiro.
+- A ordem das janelas persiste por identidade de conta (hash FNV-1a 64 dos cinco campos do lançador), memorizada no staging porque os campos são zerados após o lançamento; o slot 0 usa a literal `primary`.
+- A configuração de atalhos é JSON estrito (`mini_json.h`): entradas malformadas caem no padrão individualmente; `order` inválida é descartada inteira, sem exposição parcial.
+- Nenhum hook global de teclado (WH_KEYBOARD_LL) é usado: a captura é por mensagem `WM_HOTKEY` na fila da própria janela do engine.
 - O parser não depende de Win32, sockets, threads ou estado global; isso permite testes unitários e fuzzing isolados.
 - Entradas inválidas devem falhar de forma determinística e não podem expor campos parcialmente decodificados.
 - O hot-attach aceita apenas os cinco campos existentes, com os limites e alfabetos atuais.

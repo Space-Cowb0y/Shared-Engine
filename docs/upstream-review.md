@@ -1,5 +1,30 @@
 # Comparação e integração dos forks
 
+## Revisão de 19/12/2026
+
+Base local: `12e930fa9b5a41c8055cc5bea53b73dfe857e365`, com alterações locais de atalhos ainda não commitadas.
+Consultado `main` de [Eternam001 em 64633a2](https://github.com/Eternam001/Shared-Engine/commit/64633a2a53440b77c9cf561c7709ee627a161336).
+Havia dois commits posteriores ao marco anterior:
+
+| Commit | Decisão e resultado |
+| --- | --- |
+| [`9d47d9b`](https://github.com/Eternam001/Shared-Engine/commit/9d47d9b272329a3398cc13b064ea2a270154a147) | Integrado com os testes da origem. Preserva VisualElements sem painel usados por listas recicláveis; isola os cartões do mercado por sessão; cancela a inicialização quando o construtor de uma coleção falha. |
+| [`64633a2`](https://github.com/Eternam001/Shared-Engine/commit/64633a2a53440b77c9cf561c7709ee627a161336) | Adiado. Renomeia identificadores C++ e comentários em 122 arquivos; o patch não se aplica diretamente ao fork e demanda migração também dos atalhos locais e das adaptações universais. Não declara uma correção funcional. |
+
+A correção usa `Ui_ViewHubClass`, já presente no catálogo e na receita pública. Não altera o enum de ABI, offsets, receita, protocolo ou exports da DLL. Os comentários adicionados foram traduzidos para PT-BR; nomes técnicos e chaves de diagnóstico foram preservados. Os seis commits anteriormente adiados continuam pendentes: esta é uma integração seletiva, não uma sincronização integral das árvores.
+
+Antes da aplicação, foi criado `obj/upstream-sync-20261219/before-integration.zip`, acompanhado de um manifesto de hashes. Os 11 arquivos com alterações locais foram conferidos byte a byte; somente este registro em `PROGRESS.md` foi acrescentado depois. O backup inclui também os arquivos atingidos pela integração e os relatórios anteriores.
+
+Validação:
+
+- Build limpo MSVC x64, com `/W4 /WX`, em `obj/upstream-sync-20261219/tests`: todas as 260 etapas concluídas, incluindo os fontes locais dos atalhos.
+- CTest no sandbox: **87/88 passaram**. Os cenários `view_collections` e `view_eviction` cobrem a correção; o teste `account_hotkey_config` também passou. O único erro, `d3d11_warp`, foi reproduzido no binário anterior de `obj/hotkeys-tests`, na mesma asserção de apresentação.
+- `d3d11_warp` passou ao executar fora do sandbox. Os 88 testes tiveram resultado positivo, sendo esse caso gráfico validado separadamente no desktop. Evidências: `tests/results.xml` e `tests/d3d11-desktop.xml` sob o diretório desta revisão. Nenhum teste foi removido ou enfraquecido.
+- DLL universal compilada em `obj/upstream-sync-20261219/dist/version.dll`; exports e identidade do núcleo validados. SHA-256: `99dd5479ca5443e4f35d6bce5e2658c78f75caf805518a0d725824e7563606b8`; `core_source_sha256=7dc630277d42843795b53321fb0d6e2d8fedc0ca1c30bd9ad63af2a6a9d9be43`.
+- Comparação remota dos dois forks: nenhum commit novo sem revisão; sete decisões adiadas mantidas visíveis. Relatório: `obj/upstream-sync-20261219/comparison/report.md`. O marco revisado indica análise, não integração de todos os commits.
+
+A DLL é um artefato de validação sem migrador embutido. Não foi instalada no jogo. Não houve teste com o cliente real, `standalone_e2e`, qualificação de reprodutibilidade, commit ou push nesta revisão.
+
 ## Revisão de 17/12/2026
 
 Base local: `2ffd76c694ef2aaea83bbff2d5cbaff61b530f0e`.

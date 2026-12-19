@@ -4,7 +4,7 @@ get_property(registered DIRECTORY PROPERTY TESTS)
 set(portable_native audio_policy host_idle host_pool scene_sweep frame_presentation window_occlusion window_geometry
     presentation_endurance frame_sample performance_metrics presentation_extent
     view_target log_storage d3d12_completion session_cleanup_policy animator_pool stall_sampler
-    runtime_symbols launch_request_parser neutral_zaap_protocol)
+    runtime_symbols launch_request_parser account_hotkey_config neutral_zaap_protocol)
 set(required ${portable_native})
 if(Python3_Interpreter_FOUND)
     list(APPEND required artifact_publish auto_update core_build_identity dependencies manifest_integrity upstream_review)

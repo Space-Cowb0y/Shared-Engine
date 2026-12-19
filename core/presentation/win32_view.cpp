@@ -11,6 +11,7 @@
 #include "renderers/gdi_presenter.h"
 #include "sessions/session_state.h"
 #include "sessions/ui_state.h"
+#include "input/account_hotkeys.h"
 #include "world/map_state.h"
 #include "world/world_state.h"
 #include <algorithm>
@@ -132,6 +133,10 @@ LRESULT CALLBACK VueWndProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     case WM_SYSCOMMAND:
         if ((wParam & 0xFFF0) == SC_KEYMENU) return 0;
         break;
+    case WM_HOTKEY:
+        // Atalhos globais de troca de conta (RegisterHotKey).
+        SurRaccourciCompte(static_cast<std::uint32_t>(wParam));
+        return 0;
     case WM_SETFOCUS:
         if (window == v.window) {
             // All views share the Unity thread. A focus switch on that thread preserves mouse capture.
@@ -208,6 +213,7 @@ LRESULT CALLBACK VueWndProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
             AnnuleAppuisCarte(s);
             AnnuleClavier(s);
             v.window = nullptr;
+            ActualiseInscriptionRaccourcisComptes();
         }
         break;
     case WM_SETCURSOR:
@@ -337,6 +343,7 @@ void LibereVue(int s, bool distribueAnnulation) {
         }
     }
     LibereTamponsDib(s);
+    ActualiseInscriptionRaccourcisComptes();
     v = {};
 }
 
@@ -432,6 +439,7 @@ HWND CreeFenetreSecondaire(int s, int largeur, int hauteur) {
     if (fenetre) {
         if (fenetreA) ReprendIconesFenetre(fenetreA, fenetre);
         LogVerbose(sansBordure ? "view=window_borderless" : maximisee ? "view=window_maximized" : "view=window_normal");
+        ActualiseInscriptionRaccourcisComptes();
     }
     return fenetre;
 }

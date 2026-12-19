@@ -37,6 +37,7 @@ add_shared_test(animator_pool animator_pool_tests.cpp)
 add_shared_test(stall_sampler stall_sampler_tests.cpp)
 add_shared_test(runtime_symbols runtime_symbols_tests.cpp ../core/runtime/client_symbols_runtime.cpp)
 add_shared_test(launch_request_parser launch_request_parser_tests.cpp ../core/host/launch_request_parser.cpp)
+add_shared_test(account_hotkey_config account_hotkey_config_tests.cpp ../core/host/account_hotkey_config.cpp)
 add_shared_test(neutral_zaap_protocol neutral_zaap_protocol_tests.cpp
     ../standalone/launcher/neutral_zaap_protocol.cpp)
 
@@ -247,7 +248,8 @@ if(WIN32 AND MSVC)
                                   creation delivery resize events displays dpi resize_burst collections factories eviction sprites
                                   metadata animator worker release presenter warp warp_resize)
             add_test(NAME view_${scenario} COMMAND view_lifetime ${scenario})
-            set_tests_properties(view_${scenario} PROPERTIES TIMEOUT 20)
+            set_tests_properties(view_${scenario} PROPERTIES TIMEOUT 20
+                ENVIRONMENT "SHARED_ENGINE_DISABLE_HOTKEYS=1")
         endforeach()
         target_compile_definitions(view_lifetime PRIVATE DOFUS_SHARED_ENGINE UNICODE _UNICODE)
         target_include_directories(view_lifetime PRIVATE "${SHARED_ENGINE_SYMBOLS_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/fixtures")

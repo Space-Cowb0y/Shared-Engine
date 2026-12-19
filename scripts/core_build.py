@@ -12,6 +12,7 @@ ENGINE_ROOT = Path(__file__).resolve().parents[1]
 CORE_DIR = ENGINE_ROOT / "core"
 CORE_SOURCES = tuple(CORE_DIR / source for source in (
     "host/launch_request_parser.cpp",
+    "host/account_hotkey_config.cpp",
     "runtime/core_il2cpp.cpp",
     "runtime/client_symbols_runtime.cpp",
     "runtime/log_files.cpp",
@@ -37,6 +38,7 @@ CORE_SOURCES = tuple(CORE_DIR / source for source in (
     "input/ui_event_bindings.cpp",
     "input/window_keyboard.cpp",
     "input/window_pointer.cpp",
+    "input/account_hotkeys.cpp",
     "sessions/static_isolation.cpp",
     "sessions/session_context.cpp",
     "sessions/session_network.cpp",
